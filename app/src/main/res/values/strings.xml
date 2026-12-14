@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Bloqueador de Llamadas</string>
+    <string name="alias_name_calculator">Calculadora</string>
+    <string name="alias_name_notes">Notas</string>
+    <string name="alias_name_game">Block Puzzle</string>
+    <string name="alias_name_weather">Clima</string>
+    <string name="accessibility_service_description">Permite rechazar automáticamente llamadas y videollamadas entrantes de WhatsApp, Business, Instagram, Facebook, Messenger, Telegram, LINE, WeChat y Viber para contactos bloqueados.</string>
+    <string name="tile_label">Bloqueo llamadas</string>
+</resources>
