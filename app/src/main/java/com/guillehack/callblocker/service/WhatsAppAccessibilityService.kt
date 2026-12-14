@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -53,7 +54,9 @@ class WhatsAppAccessibilityService : AccessibilityService() {
                 }.getOrNull()
 
                 if (matched != null) {
-                    clickNode(declineNode)
+                    withContext(Dispatchers.Main) {
+                        clickNode(declineNode)
+                    }
                     if (callBridge.shouldLogCall(text, source)) {
                         runCatching {
                             repository.logBlockedAttempt(
@@ -77,8 +80,12 @@ class WhatsAppAccessibilityService : AccessibilityService() {
         val declineKeywords = listOf(
             "rechazar",
             "declinar",
+            "colgar",
             "decline",
-            "reject"
+            "reject",
+            "hang up",
+            "dismiss",
+            "descartar"
         )
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
@@ -92,13 +99,25 @@ class WhatsAppAccessibilityService : AccessibilityService() {
             val matchesKeyword = declineKeywords.any { kw ->
                 desc.contains(kw) || text.contains(kw) || viewId.contains(kw)
             }
-            if (matchesKeyword && node.isClickable) {
-                return node
+            if (matchesKeyword) {
+                val target = findClickableTarget(node)
+                if (target != null) {
+                    return target
+                }
             }
 
             for (i in 0 until node.childCount) {
                 node.getChild(i)?.let { queue.add(it) }
             }
+        }
+        return null
+    }
+
+    private fun findClickableTarget(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var curr: AccessibilityNodeInfo? = node
+        while (curr != null) {
+            if (curr.isClickable) return curr
+            curr = curr.parent
         }
         return null
     }
@@ -114,25 +133,23 @@ class WhatsAppAccessibilityService : AccessibilityService() {
             if (!text.isNullOrBlank() && text.length >= 2) {
                 result.add(text)
             }
+            val desc = node.contentDescription?.toString()?.trim()
+            if (!desc.isNullOrBlank() && desc.length >= 2 && desc != text) {
+                result.add(desc)
+            }
             for (i in 0 until node.childCount) {
                 node.getChild(i)?.let { queue.add(it) }
             }
         }
-        return result
+        return result.distinct()
     }
 
     private fun clickNode(node: AccessibilityNodeInfo) {
         if (node.isClickable) {
             node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         } else {
-            var parent = node.parent
-            while (parent != null) {
-                if (parent.isClickable) {
-                    parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    break
-                }
-                parent = parent.parent
-            }
+            val target = findClickableTarget(node)
+            target?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         }
     }
 

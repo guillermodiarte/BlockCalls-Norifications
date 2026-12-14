@@ -66,6 +66,7 @@ fun AppNavigation(
     onOpenNotificationListenerSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onRequestContactsPermission: () -> Unit,
+    onRequestPostNotificationsPermission: () -> Unit = {},
     onExportBlockedList: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -74,6 +75,7 @@ fun AppNavigation(
 
     val isMasterEnabled by viewModel.isMasterEnabled.collectAsStateWithLifecycle()
     val activeDisguise by viewModel.activeAppDisguise.collectAsStateWithLifecycle()
+    val appLockConfig by viewModel.appLockConfig.collectAsStateWithLifecycle()
     val blockedNumbers by viewModel.blockedNumbers.collectAsStateWithLifecycle()
     val blockedLogs by viewModel.blockedLogs.collectAsStateWithLifecycle()
     val blockedLogsCount by viewModel.blockedLogsCount.collectAsStateWithLifecycle()
@@ -174,7 +176,8 @@ fun AppNavigation(
                     onRequestCallScreening = onRequestCallScreening,
                     onOpenNotificationListenerSettings = onOpenNotificationListenerSettings,
                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                    onRequestContactsPermission = onRequestContactsPermission
+                    onRequestContactsPermission = onRequestContactsPermission,
+                    onRequestPostNotificationsPermission = onRequestPostNotificationsPermission
                 )
             }
 
@@ -182,8 +185,13 @@ fun AppNavigation(
                 SettingsScreen(
                     activeDisguise = activeDisguise,
                     blockedCount = blockedNumbers.size,
+                    appLockConfig = appLockConfig,
+                    isBiometricAvailable = viewModel.isBiometricAvailable,
                     onSelectDisguise = viewModel::selectAppDisguise,
-                    onExportClick = onExportBlockedList
+                    onExportClick = onExportBlockedList,
+                    onSetAppLockPassword = viewModel::setAppLockPassword,
+                    onDisableAppLock = viewModel::disableAppLock,
+                    onToggleBiometric = viewModel::setBiometricEnabled
                 )
             }
         }

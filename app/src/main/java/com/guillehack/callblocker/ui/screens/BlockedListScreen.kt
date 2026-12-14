@@ -21,6 +21,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +57,7 @@ fun BlockedListScreen(
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<BlockedNumberEntity?>(null) }
     val filteredNumbers = remember(blockedNumbers, searchQuery) {
         if (searchQuery.isBlank()) blockedNumbers
         else blockedNumbers.filter {
@@ -132,12 +137,42 @@ fun BlockedListScreen(
                         BlockedNumberCard(
                             entity = item,
                             onToggleSource = { source -> onToggleSource(item, source) },
-                            onDelete = { onDelete(item) }
+                            onDelete = { pendingDelete = item }
                         )
                     }
                 }
             }
         }
+    }
+
+    pendingDelete?.let { target ->
+        val label = target.displayName.ifBlank { target.rawNumber }
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("¿Eliminar de bloqueados?") },
+            text = {
+                Text("¿Seguro que querés eliminar \"$label\" de la lista de bloqueo? Dejarán de bloquearse sus llamadas y notificaciones.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDelete(target)
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

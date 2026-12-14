@@ -1,6 +1,7 @@
 package com.guillehack.callblocker.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,5 +22,14 @@ class SettingsAndExportTest {
         val fileName = BlockedListExporter.suggestedFileName()
         assertTrue(fileName.startsWith("lista_bloqueados_"))
         assertTrue(fileName.endsWith(".json"))
+    }
+
+    @Test
+    fun `AppLockCrypto hashes and verifies password securely`() {
+        val hash = AppLockCrypto.hashPassword("MiClave1234")
+        assertTrue(AppLockCrypto.verifyPassword("MiClave1234", hash))
+        assertFalse(AppLockCrypto.verifyPassword("OtraClave", hash))
+        assertFalse(AppLockCrypto.verifyPassword("", hash))
+        assertFalse(AppLockCrypto.verifyPassword("MiClave1234", ""))
     }
 }

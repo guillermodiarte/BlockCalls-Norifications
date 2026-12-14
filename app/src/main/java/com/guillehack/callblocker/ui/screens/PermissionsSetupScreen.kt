@@ -1,5 +1,6 @@
 package com.guillehack.callblocker.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ fun PermissionsSetupScreen(
     onOpenNotificationListenerSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onRequestContactsPermission: () -> Unit,
+    onRequestPostNotificationsPermission: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -80,6 +82,19 @@ fun PermissionsSetupScreen(
                 actionLabel = "Permitir",
                 onActionClick = onRequestContactsPermission
             )
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            item {
+                PermissionCard(
+                    title = "5. Notificaciones del sistema",
+                    description = "Permite mostrar avisos al exportar datos o actualizar el estado del servicio.",
+                    isGranted = status.isPostNotificationsGranted,
+                    isOptional = true,
+                    actionLabel = "Permitir",
+                    onActionClick = onRequestPostNotificationsPermission
+                )
+            }
         }
     }
 }

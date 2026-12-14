@@ -1,5 +1,6 @@
 package com.guillehack.callblocker.data.repository
 
+import com.guillehack.callblocker.data.local.AppLockConfig
 import com.guillehack.callblocker.data.local.BlockedLogDao
 import com.guillehack.callblocker.data.local.BlockedNumberDao
 import com.guillehack.callblocker.data.local.SettingsDataStore
@@ -25,6 +26,7 @@ class BlockerRepositoryImpl @Inject constructor(
 
     override val isMasterEnabled: Flow<Boolean> = settingsDataStore.isMasterEnabled
     override val appDisguise: Flow<AppDisguise> = settingsDataStore.appDisguise
+    override val appLockConfig: Flow<AppLockConfig> = settingsDataStore.appLockConfig
     override val blockedNumbers: Flow<List<BlockedNumberEntity>> = blockedNumberDao.observeAll()
     override val blockedLogs: Flow<List<BlockedLogEntity>> = blockedLogDao.observeAll()
     override val blockedLogsCount: Flow<Int> = blockedLogDao.observeCount()
@@ -35,9 +37,29 @@ class BlockerRepositoryImpl @Inject constructor(
         settingsDataStore.setMasterEnabled(enabled)
     }
 
+    override suspend fun getAppDisguise(): AppDisguise = settingsDataStore.getAppDisguise()
+
     override suspend fun setAppDisguise(disguise: AppDisguise) {
         settingsDataStore.setAppDisguise(disguise)
     }
+
+    override suspend fun getAppLockConfig(): AppLockConfig =
+        settingsDataStore.getAppLockConfig()
+
+    override suspend fun setAppLockPassword(password: String) {
+        settingsDataStore.setAppLockPassword(password)
+    }
+
+    override suspend fun clearAppLock() {
+        settingsDataStore.clearAppLock()
+    }
+
+    override suspend fun setBiometricEnabled(enabled: Boolean) {
+        settingsDataStore.setBiometricEnabled(enabled)
+    }
+
+    override suspend fun verifyAppLockPassword(input: String): Boolean =
+        settingsDataStore.verifyAppLockPassword(input)
 
     override suspend fun addBlockedNumber(
         rawNumber: String,

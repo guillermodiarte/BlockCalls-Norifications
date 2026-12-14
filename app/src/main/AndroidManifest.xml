@@ -19,7 +19,11 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.BlockCalls" />
+            android:theme="@style/Theme.BlockCalls">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
 
         <!-- Alias principal (original) -->
         <activity-alias

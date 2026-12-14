@@ -1,5 +1,6 @@
 package com.guillehack.callblocker.domain.repository
 
+import com.guillehack.callblocker.data.local.AppLockConfig
 import com.guillehack.callblocker.data.model.BlockSource
 import com.guillehack.callblocker.data.model.BlockedLogEntity
 import com.guillehack.callblocker.data.model.BlockedNumberEntity
@@ -9,13 +10,20 @@ import kotlinx.coroutines.flow.Flow
 interface BlockerRepository {
     val isMasterEnabled: Flow<Boolean>
     val appDisguise: Flow<AppDisguise>
+    val appLockConfig: Flow<AppLockConfig>
     val blockedNumbers: Flow<List<BlockedNumberEntity>>
     val blockedLogs: Flow<List<BlockedLogEntity>>
     val blockedLogsCount: Flow<Int>
 
     suspend fun getMasterEnabled(): Boolean
     suspend fun setMasterEnabled(enabled: Boolean)
+    suspend fun getAppDisguise(): AppDisguise
     suspend fun setAppDisguise(disguise: AppDisguise)
+    suspend fun getAppLockConfig(): AppLockConfig
+    suspend fun setAppLockPassword(password: String)
+    suspend fun clearAppLock()
+    suspend fun setBiometricEnabled(enabled: Boolean)
+    suspend fun verifyAppLockPassword(input: String): Boolean
 
     suspend fun addBlockedNumber(
         rawNumber: String,

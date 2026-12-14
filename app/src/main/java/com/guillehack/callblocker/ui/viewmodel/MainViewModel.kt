@@ -2,6 +2,7 @@ package com.guillehack.callblocker.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.guillehack.callblocker.data.local.AppLockConfig
 import com.guillehack.callblocker.data.model.BlockSource
 import com.guillehack.callblocker.data.model.BlockedLogEntity
 import com.guillehack.callblocker.data.model.BlockedNumberEntity
@@ -10,6 +11,7 @@ import com.guillehack.callblocker.domain.util.ContactResolver
 import com.guillehack.callblocker.domain.util.DeviceContact
 import com.guillehack.callblocker.util.AppDisguise
 import com.guillehack.callblocker.util.AppIconAliasManager
+import com.guillehack.callblocker.util.BiometricHelper
 import com.guillehack.callblocker.util.BlockedListExporter
 import com.guillehack.callblocker.util.PermissionHelper
 import com.guillehack.callblocker.util.PermissionStatus
@@ -30,7 +32,8 @@ class MainViewModel @Inject constructor(
     private val repository: BlockerRepository,
     private val permissionHelper: PermissionHelper,
     private val contactResolver: ContactResolver,
-    private val appIconAliasManager: AppIconAliasManager
+    private val appIconAliasManager: AppIconAliasManager,
+    private val biometricHelper: BiometricHelper
 ) : ViewModel() {
 
     val isMasterEnabled: StateFlow<Boolean> = repository.isMasterEnabled
@@ -38,6 +41,9 @@ class MainViewModel @Inject constructor(
 
     val activeAppDisguise: StateFlow<AppDisguise> = repository.appDisguise
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppDisguise.DEFAULT)
+
+    val appLockConfig: StateFlow<AppLockConfig> = repository.appLockConfig
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLockConfig())
 
     val blockedNumbers: StateFlow<List<BlockedNumberEntity>> = repository.blockedNumbers
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -54,8 +60,101 @@ class MainViewModel @Inject constructor(
     private val _contacts = MutableStateFlow<List<DeviceContact>>(emptyList())
     val contacts: StateFlow<List<DeviceContact>> = _contacts.asStateFlow()
 
+    private val _isAppUnlocked = MutableStateFlow<Boolean?>(null)
+    val isAppUnlocked: StateFlow<Boolean?> = _isAppUnlocked.asStateFlow()
+
+    private val _showHiddenBlocker = MutableStateFlow<Boolean?>(null)
+    val showHiddenBlocker: StateFlow<Boolean?> = _showHiddenBlocker.asStateFlow()
+
+    private val _lockError = MutableStateFlow<String?>(null)
+    val lockError: StateFlow<String?> = _lockError.asStateFlow()
+
     private val _uiMessage = MutableSharedFlow<String>()
     val uiMessage: SharedFlow<String> = _uiMessage.asSharedFlow()
+
+    val isBiometricAvailable: Boolean
+        get() = biometricHelper.isBiometricAvailable()
+
+    init {
+        viewModelScope.launch {
+            val disguise = repository.getAppDisguise()
+            val config = repository.getAppLockConfig()
+            _isAppUnlocked.value = !config.isLockEnabled
+            _showHiddenBlocker.value = (disguise == AppDisguise.DEFAULT)
+        }
+    }
+
+    fun openHiddenBlockerFromDisguise() {
+        viewModelScope.launch {
+            val config = repository.getAppLockConfig()
+            _lockError.value = null
+            _isAppUnlocked.value = !config.isLockEnabled
+            _showHiddenBlocker.value = true
+        }
+    }
+
+    fun returnToDisguiseApp() {
+        viewModelScope.launch {
+            val disguise = repository.getAppDisguise()
+            if (disguise != AppDisguise.DEFAULT) {
+                val config = repository.getAppLockConfig()
+                _isAppUnlocked.value = !config.isLockEnabled
+                _showHiddenBlocker.value = false
+            }
+        }
+    }
+
+    fun unlockWithPassword(input: String) {
+        viewModelScope.launch {
+            if (repository.verifyAppLockPassword(input)) {
+                _lockError.value = null
+                _isAppUnlocked.value = true
+            } else {
+                _lockError.value = "Contraseña incorrecta"
+            }
+        }
+    }
+
+    fun unlockWithBiometric() {
+        _lockError.value = null
+        _isAppUnlocked.value = true
+    }
+
+    fun setLockError(message: String?) {
+        _lockError.value = message
+    }
+
+    fun setAppLockPassword(password: String) {
+        viewModelScope.launch {
+            repository.setAppLockPassword(password)
+            _isAppUnlocked.value = true
+            _uiMessage.emit("Contraseña de acceso configurada.")
+        }
+    }
+
+    fun disableAppLock(currentPassword: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            if (repository.verifyAppLockPassword(currentPassword)) {
+                repository.clearAppLock()
+                _isAppUnlocked.value = true
+                _uiMessage.emit("Contraseña eliminada.")
+                onResult(true)
+            } else {
+                _uiMessage.emit("La contraseña actual es incorrecta.")
+                onResult(false)
+            }
+        }
+    }
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setBiometricEnabled(enabled)
+            _uiMessage.emit(
+                if (enabled) "Desbloqueo biométrico activado."
+                else "Desbloqueo biométrico desactivado."
+            )
+        }
+    }
 
     fun refreshPermissions() {
         _permissionStatus.value = permissionHelper.checkStatus()
