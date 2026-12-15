@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
@@ -61,6 +62,7 @@ fun SettingsScreen(
     isBiometricAvailable: Boolean,
     onSelectDisguise: (AppDisguise) -> Unit,
     onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
     onSetAppLockPassword: (String) -> Unit,
     onDisableAppLock: (currentPassword: String, onResult: (Boolean) -> Unit) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
@@ -244,18 +246,35 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = onExportClick,
-                        enabled = blockedCount > 0,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FileDownload,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Exportar lista (.json)")
+                        Button(
+                            onClick = onExportClick,
+                            enabled = blockedCount > 0,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FileDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Exportar")
+                        }
+                        OutlinedButton(
+                            onClick = onImportClick,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FileUpload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Importar")
+                        }
                     }
                 }
             }

@@ -190,6 +190,26 @@ class MainViewModel @Inject constructor(
 
     fun buildExportJson(): String = BlockedListExporter.toJson(blockedNumbers.value)
 
+    fun importBlockedJson(jsonString: String) {
+        viewModelScope.launch {
+            repository.importBlockedRules(jsonString)
+                .onSuccess { summary ->
+                    val msg = when {
+                        summary.importedCount == 0 && summary.skippedDuplicates > 0 ->
+                            "Todas las reglas del archivo (${summary.skippedDuplicates}) ya estaban agregadas."
+                        summary.skippedDuplicates > 0 ->
+                            "Se importaron ${summary.importedCount} reglas (${summary.skippedDuplicates} duplicadas omitidas)."
+                        else ->
+                            "Se importaron ${summary.importedCount} reglas correctamente."
+                    }
+                    _uiMessage.emit(msg)
+                }
+                .onFailure { error ->
+                    _uiMessage.emit(error.message ?: "No se pudo importar el archivo.")
+                }
+        }
+    }
+
     fun notifyMessage(message: String) {
         viewModelScope.launch {
             _uiMessage.emit(message)

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -31,6 +34,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,6 +56,7 @@ fun BlockedListScreen(
     blockedNumbers: List<BlockedNumberEntity>,
     onAddClick: () -> Unit,
     onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
     onToggleSource: (BlockedNumberEntity, BlockSource) -> Unit,
     onDelete: (BlockedNumberEntity) -> Unit,
     modifier: Modifier = Modifier
@@ -96,6 +101,13 @@ fun BlockedListScreen(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
+                    IconButton(onClick = onImportClick) {
+                        Icon(
+                            imageVector = Icons.Rounded.FileUpload,
+                            contentDescription = "Importar lista",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(onClick = onExportClick) {
                         Icon(
                             imageVector = Icons.Rounded.FileDownload,
@@ -113,15 +125,29 @@ fun BlockedListScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (blockedNumbers.isEmpty()) {
-                            "No hay reglas de bloqueo.\nTocá el botón + para agregar un número o usuario."
-                        } else {
-                            "No se encontraron coincidencias."
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (blockedNumbers.isEmpty()) {
+                                "No hay reglas de bloqueo.\nTocá el botón + para agregar un número o usuario."
+                            } else {
+                                "No se encontraron coincidencias."
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (blockedNumbers.isEmpty()) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            OutlinedButton(onClick = onImportClick) {
+                                Icon(
+                                    imageVector = Icons.Rounded.FileUpload,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Importar respaldo (.json)")
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(

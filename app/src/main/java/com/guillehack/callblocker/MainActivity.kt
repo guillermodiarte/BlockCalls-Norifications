@@ -75,6 +75,21 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private val importDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                it.readText()
+            } ?: error("No se pudo leer el archivo seleccionado.")
+        }.onSuccess { json ->
+            viewModel.importBlockedJson(json)
+        }.onFailure { error ->
+            viewModel.notifyMessage(error.message ?: "Error al leer el archivo.")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -156,6 +171,9 @@ class MainActivity : FragmentActivity() {
                         },
                         onExportBlockedList = {
                             exportDocumentLauncher.launch(BlockedListExporter.suggestedFileName())
+                        },
+                        onImportBlockedList = {
+                            importDocumentLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                         }
                     )
                 }

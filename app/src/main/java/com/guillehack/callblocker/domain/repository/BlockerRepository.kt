@@ -7,6 +7,11 @@ import com.guillehack.callblocker.data.model.BlockedNumberEntity
 import com.guillehack.callblocker.util.AppDisguise
 import kotlinx.coroutines.flow.Flow
 
+data class ImportSummary(
+    val importedCount: Int,
+    val skippedDuplicates: Int
+)
+
 interface BlockerRepository {
     val isMasterEnabled: Flow<Boolean>
     val appDisguise: Flow<AppDisguise>
@@ -52,4 +57,6 @@ interface BlockerRepository {
     )
 
     suspend fun clearLogs()
+
+    suspend fun importBlockedRules(jsonString: String): Result<ImportSummary>
 }

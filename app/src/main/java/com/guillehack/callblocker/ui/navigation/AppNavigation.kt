@@ -67,7 +67,8 @@ fun AppNavigation(
     onOpenAccessibilitySettings: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestPostNotificationsPermission: () -> Unit = {},
-    onExportBlockedList: () -> Unit
+    onExportBlockedList: () -> Unit,
+    onImportBlockedList: () -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -158,6 +159,7 @@ fun AppNavigation(
                     blockedNumbers = blockedNumbers,
                     onAddClick = { showAddSheet = true },
                     onExportClick = onExportBlockedList,
+                    onImportClick = onImportBlockedList,
                     onToggleSource = viewModel::toggleSource,
                     onDelete = viewModel::removeBlockedNumber
                 )
@@ -189,6 +191,7 @@ fun AppNavigation(
                     isBiometricAvailable = viewModel.isBiometricAvailable,
                     onSelectDisguise = viewModel::selectAppDisguise,
                     onExportClick = onExportBlockedList,
+                    onImportClick = onImportBlockedList,
                     onSetAppLockPassword = viewModel::setAppLockPassword,
                     onDisableAppLock = viewModel::disableAppLock,
                     onToggleBiometric = viewModel::setBiometricEnabled

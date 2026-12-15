@@ -8,9 +8,11 @@ import com.guillehack.callblocker.data.model.BlockSource
 import com.guillehack.callblocker.data.model.BlockedLogEntity
 import com.guillehack.callblocker.data.model.BlockedNumberEntity
 import com.guillehack.callblocker.domain.repository.BlockerRepository
+import com.guillehack.callblocker.domain.repository.ImportSummary
 import com.guillehack.callblocker.domain.util.ContactResolver
 import com.guillehack.callblocker.domain.util.PhoneNumberNormalizer
 import com.guillehack.callblocker.util.AppDisguise
+import com.guillehack.callblocker.util.BlockedListExporter
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -245,6 +247,70 @@ class BlockerRepositoryImpl @Inject constructor(
 
     override suspend fun clearLogs() {
         blockedLogDao.clearAll()
+    }
+
+    override suspend fun importBlockedRules(jsonString: String): Result<ImportSummary> {
+        val parsed = BlockedListExporter.parseRules(jsonString)
+            .getOrElse { return Result.failure(IllegalArgumentException("Archivo JSON inválido o incompatible.")) }
+
+        if (parsed.isEmpty()) {
+            return Result.failure(IllegalArgumentException("El archivo no contiene reglas válidas para importar."))
+        }
+
+        var imported = 0
+        var skipped = 0
+
+        for (rule in parsed) {
+            val isUsernameOnly = rule.regexPattern.isBlank() && rule.normalizedDigits.startsWith("USER:")
+            val normalizedDigits: String
+            val regexPattern: String
+            val rawNumber: String
+
+            if (isUsernameOnly) {
+                normalizedDigits = rule.normalizedDigits
+                regexPattern = ""
+                rawNumber = rule.rawNumber.ifBlank { rule.appUsernames.values.firstOrNull().orEmpty() }
+            } else {
+                val normalized = normalizer.normalize(rule.rawNumber)
+                if (normalized != null) {
+                    normalizedDigits = normalized.normalizedDigits
+                    regexPattern = normalized.regexPattern
+                    rawNumber = normalized.rawInput
+                } else if (rule.normalizedDigits.isNotBlank()) {
+                    normalizedDigits = rule.normalizedDigits
+                    regexPattern = rule.regexPattern
+                    rawNumber = rule.rawNumber
+                } else {
+                    continue
+                }
+            }
+
+            if (blockedNumberDao.findByNormalizedDigits(normalizedDigits) != null) {
+                skipped++
+                continue
+            }
+
+            val entity = BlockedNumberEntity(
+                displayName = rule.displayName,
+                rawNumber = rawNumber,
+                normalizedDigits = normalizedDigits,
+                regexPattern = regexPattern,
+                blockNetworkCalls = rule.blockNetworkCalls,
+                blockWhatsApp = rule.blockWhatsApp,
+                blockInstagram = rule.blockInstagram,
+                blockFacebook = rule.blockFacebook,
+                blockMessenger = rule.blockMessenger,
+                blockTelegram = rule.blockTelegram,
+                blockLine = rule.blockLine,
+                blockWeChat = rule.blockWeChat,
+                blockViber = rule.blockViber,
+                appUsernames = BlockedNumberEntity.encodeAppUsernames(rule.appUsernames)
+            )
+            blockedNumberDao.insert(entity)
+            imported++
+        }
+
+        return Result.success(ImportSummary(importedCount = imported, skippedDuplicates = skipped))
     }
 
     companion object {
